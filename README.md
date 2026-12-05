@@ -224,6 +224,24 @@ Components are generated as `.jsx` files inside `src/components/ui/` because `co
 
 ---
 
+## Agent Skills
+
+This repository ships a project-scoped [Agent Skill](https://agentskills.io/specification) so AI coding agents can use and maintain the CLI correctly:
+
+```text
+.agents/skills/create-shadcn-js/
+├── SKILL.md
+└── references/
+    ├── architecture.md
+    └── verification.md
+```
+
+The skill covers scaffold commands, the JavaScript-first output contract, Tailwind v4/v3 differences, verification, and publishing. Agents that support the open Agent Skills standard (Claude Code, Cursor, Codex, GitHub Copilot, and others) discover it from `.agents/skills/` automatically.
+
+Because the skill is authored in this repository, it has no external source entry in `skills-lock.json`; `npx skills list` reports it as `untracked`, which is expected for a locally authored skill.
+
+---
+
 ## Contributing
 
 Contributions, issues, and feature requests are welcome!
