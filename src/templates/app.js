@@ -2,10 +2,21 @@
  * Generates an interactive, polished App.jsx file.
  * @param {object} options
  * @param {boolean} [options.hasButton=true]
+ * @param {string} [options.addCommand="npx shadcn@4 add"]
  * @param {boolean} [options.hasCard=false]
  * @param {boolean} [options.hasBadge=false]
  */
-export function getAppJsx({ hasButton = true, hasCard = false, hasBadge = false } = {}) {
+export function getAppJsx({
+  hasButton = true,
+  addCommand = "npx shadcn@4 add",
+  hasCard = false,
+  hasBadge = false,
+} = {}) {
+  // Callers normally pass a command prefix without the placeholder, but strip
+  // it here too: a literal "<component>" inside JSX is parsed as a tag and
+  // breaks the generated App.jsx.
+  const commandPrefix = addCommand.replace(/\s*<component>\s*$/, "")
+
   if (hasButton) {
     return `import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -29,7 +40,7 @@ export default function App() {
       <div className="w-full max-w-2xl space-y-8 text-center">
         {/* Header Badge & Title */}
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
             <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
             Vite + React (JavaScript) + shadcn/ui
           </div>
@@ -46,7 +57,7 @@ export default function App() {
           <div className="flex items-center justify-between border-b border-border/60 pb-4">
             <div className="text-left">
               <h2 className="text-sm font-semibold">Interactive Component Demo</h2>
-              <p className="text-xs text-muted-foreground">Tailwind CSS theme tokens & Radix/Base primitives</p>
+              <p className="text-xs text-muted-foreground">Tailwind CSS theme tokens & shadcn/ui primitives</p>
             </div>
             <Button
               variant="outline"
@@ -79,7 +90,7 @@ export default function App() {
           {/* Code snippet suggestion */}
           <div className="rounded-lg bg-muted/60 p-4 text-left font-mono text-xs text-muted-foreground border border-border/40">
             <p className="text-foreground font-semibold mb-1">Add more components anytime:</p>
-            <code>npx shadcn@latest add dialog dropdown-menu input table</code>
+            <code>${commandPrefix} dialog dropdown-menu input table</code>
           </div>
         </div>
 
@@ -113,7 +124,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-background text-foreground transition-colors duration-200">
       <div className="w-full max-w-xl space-y-6 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">
+        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
           <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
           Vite + React (JavaScript) + shadcn/ui Ready
         </div>
@@ -126,7 +137,7 @@ export default function App() {
         <div className="rounded-xl border border-border bg-card p-6 shadow-sm text-left font-mono text-xs text-muted-foreground space-y-2">
           <p className="text-foreground font-semibold">Add your first shadcn component:</p>
           <div className="p-3 bg-muted rounded-md text-foreground">
-            <code>npx shadcn@latest add button</code>
+            <code>${commandPrefix} button</code>
           </div>
         </div>
       </div>

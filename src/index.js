@@ -6,16 +6,8 @@ import { Command } from "commander"
 import { runInteractivePrompts } from "./prompts.js"
 import { scaffoldProject } from "./scaffold.js"
 import { initShadcn, addComponents } from "./shadcn.js"
-import {
-  runCommandOutput,
-  formatPath,
-  validateProjectName,
-  sanitizePackageManager,
-  sanitizeTailwindVersion,
-  sanitizeInitMode,
-  sanitizeBaseLibrary,
-  sanitizePreset,
-} from "./utils.js"
+import { buildCliOptions } from "./options.js"
+import { runCommandOutput, formatPath, getShadcnAddCommand } from "./utils.js"
 
 // Package metadata
 const packageJson = fs.readJsonSync(
@@ -41,18 +33,19 @@ function initializeGit(targetDir) {
 }
 
 /**
- * Main CLI runner.
+ * Builds the Commander program without parsing argv. Exported so tests can
+ * assert that options without a default stay undefined (the interactive
+ * Tailwind v3 prompt depends on it).
+ * @returns {Command}
  */
-export async function run() {
-  const program = new Command()
-
-  program
+export function createProgram() {
+  return new Command()
     .name("create-shadcn-js")
     .description("Scaffold a Vite + React + shadcn/ui JavaScript project with zero manual setup")
     .version(packageJson.version, "-v, --version", "Output the current version")
     .argument("[project-name]", "Name of the project directory")
     .option("--pm <manager>", "Package manager to use (npm, pnpm, yarn, bun)")
-    .option("-t, --tailwind <version>", "Tailwind CSS version (v4, v3)", "v4")
+    .option("-t, --tailwind <version>", "Tailwind CSS version (v4, v3)")
     .option("-m, --mode <mode>", "shadcn init mode (interactive, quickstart)")
     .option("-b, --base <base>", "Component library (base, radix, aria)")
     .option("-p, --preset <preset>", "shadcn preset (nova, vega, maia, etc.)")
@@ -60,46 +53,25 @@ export async function run() {
     .option("--no-git", "Skip initializing a git repository")
     .option("-y, --yes", "Skip interactive prompts and use defaults")
     .option("-f, --force", "Overwrite existing directory without prompt")
-    .parse(process.argv)
+}
+
+/**
+ * Main CLI runner.
+ */
+export async function run() {
+  const program = createProgram()
+  program.parse(process.argv)
 
   const args = program.args
   const opts = program.opts()
 
-  // Validate project name argument if supplied
-  if (args[0]) {
-    const valid = validateProjectName(args[0])
-    if (typeof valid === "string") {
-      p.cancel(`Invalid project name: ${valid}`)
-      process.exit(1)
-    }
-  }
-
-  const cliOptions = {
-    name: args[0],
-    pm: opts.pm ? sanitizePackageManager(opts.pm) : undefined,
-    tailwind: opts.tailwind ? sanitizeTailwindVersion(opts.tailwind) : undefined,
-    mode: opts.mode ? sanitizeInitMode(opts.mode) : undefined,
-    base: opts.base ? sanitizeBaseLibrary(opts.base) : undefined,
-    preset: opts.preset ? sanitizePreset(opts.preset) : undefined,
-    sampleComponents: opts.sample === false ? false : undefined,
-    git: opts.git === false ? false : undefined,
-    force: opts.force || false,
-    yes: opts.yes || false,
-  }
-
-  // If -y / --yes is passed, supply defaults for any missing arguments
-  if (cliOptions.yes) {
-    cliOptions.name = cliOptions.name || "my-shadcn-app"
-    cliOptions.pm = cliOptions.pm || "npm"
-    cliOptions.tailwind = cliOptions.tailwind || "v4"
-    cliOptions.mode = cliOptions.mode || "quickstart"
-    cliOptions.sampleComponents = cliOptions.sampleComponents ?? true
-    cliOptions.git = cliOptions.git ?? true
-  }
-
   try {
+    const cliOptions = buildCliOptions(args, opts)
+
     // 1. Run interactive prompts (or resolve defaults)
-    const answers = await runInteractivePrompts(cliOptions)
+    const answers = await runInteractivePrompts(cliOptions, {
+      version: packageJson.version,
+    })
 
     // 2. Scaffold Vite React JavaScript project with Tailwind and Aliases
     await scaffoldProject({
@@ -113,6 +85,7 @@ export async function run() {
     await initShadcn({
       targetDir: answers.targetDir,
       packageManager: answers.packageManager,
+      tailwindVersion: answers.tailwindVersion,
       initMode: answers.initMode,
       nonInteractive: cliOptions.yes,
       base: cliOptions.base,
@@ -124,6 +97,7 @@ export async function run() {
       await addComponents({
         targetDir: answers.targetDir,
         packageManager: answers.packageManager,
+        tailwindVersion: answers.tailwindVersion,
         components: ["button"],
       })
     }
@@ -140,14 +114,10 @@ export async function run() {
       answers.packageManager === "npm"
         ? "npm run dev"
         : `${answers.packageManager} dev`
-    const addCmd =
-      answers.packageManager === "npm"
-        ? "npx shadcn@latest add <component>"
-        : answers.packageManager === "pnpm"
-        ? "pnpm dlx shadcn@latest add <component>"
-        : answers.packageManager === "bun"
-        ? "bunx --bun shadcn@latest add <component>"
-        : "yarn dlx shadcn@latest add <component>"
+    const addCmd = getShadcnAddCommand(
+      answers.packageManager,
+      answers.tailwindVersion
+    )
 
     p.note(
       `${pc.bold("Next steps:")}\n\n` +

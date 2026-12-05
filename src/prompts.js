@@ -7,10 +7,24 @@ import { detectPackageManager, validateProjectName } from "./utils.js"
 /**
  * Handles all interactive CLI prompts using @clack/prompts.
  * @param {object} cliOptions
+ * @param {{ version?: string }} [metadata]
  * @returns {Promise<object>}
  */
-export async function runInteractivePrompts(cliOptions = {}) {
-  p.intro(`${pc.bgCyan(pc.black(" create-shadcn-js "))} ${pc.dim("v1.0.0")}`)
+export async function runInteractivePrompts(cliOptions = {}, { version } = {}) {
+  // run() validates first, but callers can reach this function directly.
+  if (cliOptions.name) {
+    const valid = validateProjectName(cliOptions.name)
+    if (typeof valid === "string") {
+      throw new Error(`Invalid project name: ${valid}`)
+    }
+  }
+
+  const versionLabel = version ? `v${version}` : ""
+  p.intro(
+    `${pc.bgCyan(pc.black(" create-shadcn-js "))}${
+      versionLabel ? ` ${pc.dim(versionLabel)}` : ""
+    }`
+  )
 
   // 1. Project name / directory
   let projectName = cliOptions.name
@@ -39,6 +53,15 @@ export async function runInteractivePrompts(cliOptions = {}) {
   // Check if directory exists and is not empty
   if (fs.existsSync(targetDir) && fs.readdirSync(targetDir).length > 0) {
     if (!cliOptions.force) {
+      // --yes promises a non-interactive run. Never delete a non-empty
+      // directory in that mode without an explicit --force.
+      if (cliOptions.yes) {
+        throw new Error(
+          `Target directory "${projectName}" is not empty. ` +
+            `Re-run with --force to overwrite it, or choose a different project name.`
+        )
+      }
+
       const overwrite = await p.confirm({
         message: `Target directory "${projectName}" is not empty. Remove existing files and continue?`,
         initialValue: false,
@@ -101,7 +124,12 @@ export async function runInteractivePrompts(cliOptions = {}) {
   }
 
   // 4. shadcn/ui initialization mode
+  // Tailwind v3 uses the legacy shadcn CLI with a fixed new-york theme, so
+  // there is no interactive library/preset choice to make.
   let initMode = cliOptions.mode
+  if (!initMode && tailwindVersion === "v3") {
+    initMode = "quickstart"
+  }
   if (!initMode) {
     const modeResponse = await p.select({
       message: "How would you like to configure shadcn/ui?",

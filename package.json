@@ -1,6 +1,6 @@
 {
   "name": "create-shadcn-js",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Scaffold a Vite + React + shadcn/ui JavaScript project with zero manual configuration.",
   "type": "module",
   "bin": {
@@ -24,7 +24,7 @@
   "sideEffects": false,
   "scripts": {
     "start": "node ./bin/cli.js",
-    "test": "node ./bin/cli.js --help",
+    "test": "node --test",
     "audit": "npm audit --audit-level=high"
   },
   "repository": {
@@ -52,7 +52,7 @@
   },
   "homepage": "https://github.com/Skandan-V/create-shadcn-js#readme",
   "engines": {
-    "node": ">=18.0.0"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
     "@clack/prompts": "^0.9.1",
