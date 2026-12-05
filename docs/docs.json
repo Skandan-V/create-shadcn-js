@@ -1,0 +1,23 @@
+{
+  "$schema": "https://context7.com/schema/docs7.json",
+  "name": "create-shadcn-js",
+  "colors": {
+    "primary": "#18181B"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting started",
+        "pages": ["index", "quickstart"]
+      },
+      {
+        "group": "Reference",
+        "pages": ["cli-options", "generated-project", "tailwind-v3"]
+      },
+      {
+        "group": "Help",
+        "pages": ["troubleshooting"]
+      }
+    ]
+  }
+}
